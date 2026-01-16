@@ -1,65 +1,101 @@
-import Image from "next/image";
+"use client"
 
-export default function Home() {
+import { useMemo, useState } from "react"
+import { SearchForm, SearchValues } from "@/components/SearchForm"
+import { ResultsGrid } from "@/components/ResultsGrid"
+import { mockFetchHotels } from "@/lib/mockFetchHotels"
+import { Hotel } from "@/types/hotel"
+import { SortSelect, SortValue } from "@/components/SortSelect"
+import { ResultsSkeleton } from "@/components/ResultsSkeleton"
+
+
+export default function HomePage() {
+  const [hotels, setHotels] = useState<Hotel[]>([])
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [hasSearched, setHasSearched] = useState(false)
+  const [sort, setSort] = useState<SortValue>("rating-desc")
+
+  const skeletonCount = hotels.length > 0 && hotels.length
+
+  async function handleSearch(values: SearchValues) {
+    setHasSearched(true)
+    setIsLoading(true)
+    setError(null)
+ 
+    try {
+      const results = await mockFetchHotels(values)
+      setHotels(results)
+    } catch (err) {
+      setHotels([])
+      setError(err instanceof Error ? err.message : "Unknown error.")
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const sortedHotels = useMemo(() => {
+    const copy = [...hotels]
+    if (sort === "price-asc") return copy.sort((a, b) => a.price - b.price)
+    if (sort === "price-desc") return copy.sort((a, b) => b.price - a.price)
+    return copy.sort((a, b) => b.rating - a.rating)
+  }, [hotels, sort])
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <main className="min-h-screen bg-slate-50">
+      <div className="mx-auto w-full max-w-6xl px-4 py-10">
+        <header className="mb-6">
+          <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">
+            Find your stay
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-1 text-sm text-slate-600">
+            Search hotels with clean UX, validation, and responsive layout.
           </p>
+        </header>
+
+        <SearchForm onSearch={handleSearch} isLoading={isLoading} />
+
+        <div className="mt-8 flex items-center justify-between gap-4">
+          <h2 className="text-lg font-semibold text-slate-900">Results</h2>
+          <SortSelect value={sort} onChange={setSort} />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+
+        <section className="mt-4">
+          
+          {isLoading && (
+            hotels.length > 0 ? (
+              <ResultsSkeleton count={skeletonCount as number} />
+            ) : (
+              <div className="rounded-2xl border bg-white p-6 text-sm text-slate-600">
+                Loading results...
+              </div>
+          )
+           
+          )}
+
+          {!isLoading && error && (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+              {error}
+            </div>
+          )}
+
+          {!isLoading && !error && hasSearched && sortedHotels.length === 0 && (
+            <div className="rounded-2xl border bg-white p-6 text-sm text-slate-600">
+              No results found. Try a different destination.
+            </div>
+          )}
+
+          {!isLoading && !error && sortedHotels.length > 0 && (
+            <ResultsGrid hotels={sortedHotels} />
+          )}
+
+          {!hasSearched && (
+            <div className="mt-4 rounded-2xl border bg-white p-6 text-sm text-slate-600">
+              Enter your trip details and click search to see results.
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  )
 }
