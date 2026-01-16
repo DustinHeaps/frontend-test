@@ -40,17 +40,15 @@ A responsive Search + Results page for a booking-style SaaS app built with **Nex
 
 ## Setup Instructions
 
+```bash
 1. Install dependencies:
 
-```bash
 npm install
 
 2. Start the dev server:
 
-```bash
 npm run dev
 
 3. Open in your browser:
 
-```bash
 http://localhost:3000
