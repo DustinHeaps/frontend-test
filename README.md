@@ -26,8 +26,6 @@ A responsive Search + Results page for a booking-style SaaS app built with **Nex
 - Bonus:
   - Sorting by rating / price
 
----
-
 ## Tech Stack
 
 - **Next.js (App Router)**
@@ -35,8 +33,6 @@ A responsive Search + Results page for a booking-style SaaS app built with **Nex
 - **TypeScript**
 - **Tailwind CSS**
 - Mock API fetch using local data
-
----
 
 ## Run locally
 ```bash
